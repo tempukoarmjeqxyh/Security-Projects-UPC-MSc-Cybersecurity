@@ -1,6 +1,6 @@
 # Security projects
 
-Lab work from my Master in Cyber Security at UPC (2026-2027). Each folder is one lab: the code I wrote and the report I handed in.
+Lab work from my Master in Cyber Security at Universitat Politècnica de Catalunya (UPC) (2026-2027). Each folder is one lab: the code I wrote and the report I handed in.
 
 | Project | What it is | Tools |
 |---|---|---|
