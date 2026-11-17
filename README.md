@@ -12,4 +12,3 @@ Lab work from my Master in Cyber Security at UPC (2026). Each folder is one lab:
 | [Packet sniffer](network-monitoring/http-https-sniffer) | Sniffer for HTTP/HTTPS traffic using libpcap | C++, libpcap |
 | [NetFlow lab](network-monitoring/netflow-lab) | NetFlow exporter + collector setup, traffic stats and sampling | softflowd, nfdump |
 
-The malware code is for lab use only. It was written and tested in VMs as part of the course.
