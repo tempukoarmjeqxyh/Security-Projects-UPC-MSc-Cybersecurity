@@ -1,0 +1,16 @@
+# build output
+*.o
+*.bin
+*.so
+*.exe
+final_exec
+exec_file
+build/
+__pycache__/
+
+# merkle tree generated files
+docs/
+nodes/
+tree.txt
+public.txt
+proof*.txt
