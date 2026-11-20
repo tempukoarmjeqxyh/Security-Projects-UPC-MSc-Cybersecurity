@@ -9,6 +9,7 @@ Lab work from my Master in Cyber Security at Universitat Politècnica de Catalun
 | [MAC forgery](cryptography/mac-forgery-attacks) | MD5 length extension attack against a naive MAC | C, OpenSSL |
 | [Shellcoding](malware/shellcoding) | Null-free shellcode for Linux (32/64-bit) and a Windows MessageBox | NASM, C |
 | [LD_PRELOAD rootkits](malware/rootkits) | Hiding a process from `ps` and faking file contents in userland | C, C++ |
+| [SecureBank](application-security/securebank) | Django banking app built secure-by-design (MFA, brute-force lockout, CSP, HMAC hash-chained audit log), then attacked and fixed with ZAP, Bandit and manual tests | Python, Django, nginx, OWASP ZAP |
 | [Packet sniffer](network-monitoring/http-https-sniffer) | Sniffer for HTTP/HTTPS traffic using libpcap | C++, libpcap |
 | [NetFlow lab](network-monitoring/netflow-lab) | NetFlow exporter + collector setup, traffic stats and sampling | softflowd, nfdump |
 

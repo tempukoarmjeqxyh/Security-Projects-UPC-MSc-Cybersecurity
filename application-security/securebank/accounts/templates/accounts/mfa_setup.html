@@ -1,0 +1,73 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Set up two-factor login · SecureBank{% endblock %}
+
+{% block content %}
+
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8 col-xl-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <span class="sb-step-icon"><i class="bi bi-shield-lock"></i></span>
+                        <h1 class="h3 fw-bold mt-3 mb-1">Set up two-factor login</h1>
+                        <p class="text-body-secondary mb-0">
+                            For your security, every login needs a code from your phone.
+                        </p>
+                    </div>
+
+                    <div class="row g-4 align-items-center">
+                        <div class="col-md-6">
+                            <ol class="list-unstyled mb-0">
+                                <li class="d-flex gap-3 mb-3">
+                                    <span class="sb-step-number">1</span>
+                                    <div>
+                                        <div class="fw-semibold">Install an authenticator app</div>
+                                        <div class="small text-body-secondary">For example Google Authenticator or Microsoft Authenticator.</div>
+                                    </div>
+                                </li>
+                                <li class="d-flex gap-3 mb-3">
+                                    <span class="sb-step-number">2</span>
+                                    <div>
+                                        <div class="fw-semibold">Scan the QR code</div>
+                                        <div class="small text-body-secondary">Add a new account in the app and point your camera at the code.</div>
+                                    </div>
+                                </li>
+                                <li class="d-flex gap-3">
+                                    <span class="sb-step-number">3</span>
+                                    <div>
+                                        <div class="fw-semibold">Enter the 6-digit code</div>
+                                        <div class="small text-body-secondary">The app shows a new code every 30 seconds.</div>
+                                    </div>
+                                </li>
+                            </ol>
+                        </div>
+
+                        <div class="col-md-6 text-center">
+                            {# The QR code is generated on the server and embedded inline, so the secret is never sent to a third-party QR service #}
+                            <img src="data:image/png;base64,{{ qr_code }}" alt="QR code for your authenticator app"
+                                 class="sb-qr img-fluid border rounded-3 p-2 bg-white">
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    {% if error %}
+                    <div class="alert alert-danger py-2" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="sb-code-form mx-auto">
+                        {% csrf_token %}
+                        {% include "accounts/_mfa_code_input.html" %}
+                        <button type="submit" class="btn btn-primary sb-btn w-100 py-2">
+                            <i class="bi bi-shield-check me-1"></i>Enable two-factor login
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

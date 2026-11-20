@@ -1,0 +1,178 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Transaction log chain · SecureBank{% endblock %}
+{% block nav_chain %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Transaction log chain</h1>
+        <p class="text-body-secondary mb-0">
+            Every transaction event is a block. Each block stores the hash of the block before it,
+            and its own HMAC-SHA256 over its content, so any edit or deletion breaks the chain.
+        </p>
+    </div>
+</div>
+
+{# Overall verdict, computed over the whole chain on every page load #}
+{% if summary.total == 0 %}
+<div class="alert alert-secondary" role="status" data-testid="chain-status">
+    <i class="bi bi-info-circle me-1"></i>The chain is empty. Blocks are added automatically when transactions are made.
+</div>
+{% elif summary.valid %}
+<div class="card border-0 shadow-sm sb-chain-verdict sb-chain-verdict-ok mb-4" data-testid="chain-status">
+    <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-shield-check sb-chain-verdict-icon"></i>
+        <div>
+            <div class="h5 fw-semibold mb-0">Chain intact: no tampering detected</div>
+            <div class="small text-body-secondary">All {{ summary.total }} block{{ summary.total|pluralize }} verified: every link and every hash matches.</div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm sb-chain-verdict sb-chain-verdict-bad mb-4" role="alert" data-testid="chain-status">
+    <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-shield-exclamation sb-chain-verdict-icon"></i>
+        <div>
+            <div class="h5 fw-semibold mb-0">Tamper detected</div>
+            <div class="small">
+                {{ summary.broken }} of {{ summary.total }} block{{ summary.total|pluralize }} failed verification.
+                {% if summary.first_broken_id %}The first problem is at block #{{ summary.first_broken_id }}.{% endif %}
+            </div>
+            <div class="small font-monospace mt-1">{{ summary.message }}</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if summary.total %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="small text-body-secondary">Blocks</div>
+            <div class="h4 fw-bold mb-0">{{ summary.total }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="small text-body-secondary">Failed verification</div>
+            <div class="h4 fw-bold mb-0 {% if summary.broken %}text-danger{% endif %}">{{ summary.broken }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="small text-body-secondary">Head hash (latest block)</div>
+            <code class="sb-hash d-block">{{ summary.head_hash }}</code>
+        </div></div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filter blocks">
+        <a href="?" class="btn {% if only_broken %}btn-outline-secondary{% else %}btn-secondary{% endif %}">All blocks</a>
+        <a href="?filter=broken" class="btn {% if only_broken %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Only failed</a>
+    </div>
+    <span class="small text-body-secondary">Newest first</span>
+</div>
+
+{% for block in page %}
+{% with log=block.log tx=block.log.transaction %}
+<article class="card border-0 shadow-sm sb-block {% if not block.valid %}sb-block-bad{% endif %}" data-testid="chain-block" id="block-{{ log.id }}">
+    <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="fw-semibold">
+            <i class="bi bi-box me-1"></i>Block #{{ log.id }}
+            <span class="text-body-secondary fw-normal small ms-2">{{ log.timestamp|date:"Y-m-d H:i:s" }}</span>
+        </div>
+        <div class="d-flex gap-2">
+            {% if block.valid %}
+            <span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>Verified</span>
+            {% else %}
+            {% if not block.link_ok %}<span class="badge text-bg-danger"><i class="bi bi-link-45deg me-1"></i>Link broken</span>{% endif %}
+            {% if not block.hash_ok %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-octagon me-1"></i>Content changed</span>{% endif %}
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 small mb-3">
+            <div class="col-6 col-lg-3">
+                <div class="text-body-secondary">Event</div>
+                <div class="fw-semibold">{{ log.log_type }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="text-body-secondary">Transaction</div>
+                <div class="fw-semibold">{{ tx.get_transaction_type_display }} · {{ tx.get_status_display }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="text-body-secondary">Amount</div>
+                <div class="fw-semibold">&euro;&nbsp;{{ block.amount|floatformat:"2g" }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="text-body-secondary">Requested by</div>
+                <div class="fw-semibold">{{ tx.requester }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="text-body-secondary">From</div>
+                <div>{{ tx.source_account|default:"—" }}</div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="text-body-secondary">To</div>
+                <div>{{ tx.destination_account|default:"—" }}</div>
+            </div>
+        </div>
+
+        <dl class="mb-0 small">
+            <dt class="text-body-secondary fw-normal">Previous hash {% if block.link_ok %}<i class="bi bi-check-circle text-success" title="Matches the block before"></i>{% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %}</dt>
+            <dd><code class="sb-hash">{{ log.previous_hash }}</code></dd>
+            {% if not block.link_ok %}
+            <dd class="text-danger">
+                Expected (current hash of {% if block.previous_id %}block #{{ block.previous_id }}{% else %}genesis{% endif %}):
+                <code class="sb-hash">{{ block.expected_previous_hash }}</code>
+            </dd>
+            {% endif %}
+
+            <dt class="text-body-secondary fw-normal">Current hash (stored) {% if block.hash_ok %}<i class="bi bi-check-circle text-success" title="Matches the recomputed hash"></i>{% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %}</dt>
+            <dd class="mb-0"><code class="sb-hash">{{ log.current_hash }}</code></dd>
+            {% if not block.hash_ok %}
+            <dd class="text-danger mt-1 mb-0">
+                {% if block.hash_error %}{{ block.hash_error }}{% else %}
+                Recomputed from the current data: <code class="sb-hash">{{ block.computed_hash }}</code>
+                {% endif %}
+            </dd>
+            {% endif %}
+        </dl>
+    </div>
+</article>
+
+{# Connector to the block this one points to #}
+<div class="sb-chain-link {% if not block.link_ok %}sb-chain-link-bad{% endif %}" aria-hidden="true">
+    <i class="bi {% if block.link_ok %}bi-arrow-down{% else %}bi-x-lg{% endif %}"></i>
+    <span class="small">
+        {% if block.previous_id %}previous hash → block #{{ block.previous_id }}{% else %}previous hash → genesis{% endif %}
+    </span>
+</div>
+{% if not block.previous_id %}
+<div class="card border-0 sb-genesis text-center small py-2 mb-3" data-testid="chain-genesis">
+    <div class="fw-semibold"><i class="bi bi-flag me-1"></i>Genesis</div>
+    <code class="sb-hash">{{ genesis_hash }}</code>
+</div>
+{% endif %}
+{% endwith %}
+{% empty %}
+<div class="alert alert-success">No blocks failed verification.</div>
+{% endfor %}
+
+{% if page.paginator.num_pages > 1 %}
+<nav aria-label="Chain pages" class="mt-3">
+    <ul class="pagination pagination-sm justify-content-center">
+        {% if page.has_previous %}
+        <li class="page-item"><a class="page-link" href="?{% if only_broken %}filter=broken&amp;{% endif %}page={{ page.previous_page_number }}">Newer</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }}</span></li>
+        {% if page.has_next %}
+        <li class="page-item"><a class="page-link" href="?{% if only_broken %}filter=broken&amp;{% endif %}page={{ page.next_page_number }}">Older</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}

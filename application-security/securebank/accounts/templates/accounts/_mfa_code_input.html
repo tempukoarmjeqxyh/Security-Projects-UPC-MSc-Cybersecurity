@@ -1,0 +1,7 @@
+{# Shared 6-digit TOTP field for the MFA setup and verify pages #}
+<div class="mb-4">
+    <label for="id_code" class="form-label">6-digit code</label>
+    <input type="text" class="form-control form-control-lg text-center sb-code" id="id_code" name="code"
+           inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6"
+           autocomplete="one-time-code" placeholder="000000" required autofocus>
+</div>

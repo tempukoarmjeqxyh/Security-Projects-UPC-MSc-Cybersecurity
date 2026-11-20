@@ -1,0 +1,35 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Verify login · SecureBank{% endblock %}
+
+{% block content %}
+
+    <div class="row justify-content-center sb-start align-items-center">
+        <div class="col-md-7 col-lg-5 col-xl-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5 text-center">
+                    <span class="sb-step-icon"><i class="bi bi-phone"></i></span>
+                    <h1 class="h3 fw-bold mt-3 mb-1">Two-factor verification</h1>
+                    <p class="text-body-secondary mb-4">
+                        Open your authenticator app and enter the 6-digit code for SecureBank.
+                    </p>
+
+                    {% if error %}
+                    <div class="alert alert-danger py-2 text-start" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="text-start">
+                        {% csrf_token %}
+                        {% include "accounts/_mfa_code_input.html" %}
+                        <button type="submit" class="btn btn-primary sb-btn w-100 py-2">
+                            <i class="bi bi-unlock me-1"></i>Verify
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

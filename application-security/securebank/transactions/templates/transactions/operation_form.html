@@ -1,0 +1,47 @@
+{% extends "accounts/base.html" %}
+{% block title %}{{ title }} · SecureBank{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 fw-bold mb-3">{{ title }}</h1>
+                {% if form %}
+                <p class="text-body-secondary">Enter an amount from €0.01 to €10,000.00. Deposits and withdrawals are simulated.</p>
+                {% if error and not form.non_field_errors %}
+                <div class="alert alert-danger" role="alert">{{ error.message }}</div>
+                {% endif %}
+                <form method="post" action="{{ request.path }}">
+                    {% csrf_token %}
+                    {% for error in form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">{{ error }}</div>
+                    {% endfor %}
+                    {% for field in form %}
+                        {% if field.is_hidden %}
+                            {{ field }}
+                            {% for error in field.errors %}
+                            <div class="alert alert-danger" role="alert">Operation key: {{ error }}</div>
+                            {% endfor %}
+                        {% else %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                            <div class="text-danger" role="alert">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                    <p class="small text-body-secondary">Submit / Retry with the same data preserves the result, including a rejection. New operation starts another request with a new key. If the result is uncertain, retry this form: starting a new operation could duplicate it.</p>
+                    <button type="submit" class="btn btn-primary sb-btn">Submit / Retry</button>
+                </form>
+                <a href="{{ request.path }}" class="btn btn-outline-secondary mt-3">New operation</a>
+                {% else %}
+                <div class="alert alert-danger" role="alert">{{ error.message }}</div>
+                {% endif %}
+                <a href="{% url 'dashboard' %}" class="d-block mt-3">Back to dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

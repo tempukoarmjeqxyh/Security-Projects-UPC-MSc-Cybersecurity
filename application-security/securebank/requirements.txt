@@ -1,0 +1,12 @@
+asgiref==3.12.1
+Django==6.1
+django-axes==9.0.0
+django-csp==4.0
+django-extensions==4.1
+dotenv==0.9.9
+packaging==26.3
+pillow==13.0.0
+PyOTP==2.10.0
+python-dotenv==1.2.4
+qrcode==8.2
+sqlparse==0.6.0

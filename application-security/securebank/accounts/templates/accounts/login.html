@@ -1,0 +1,103 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Log in · SecureBank{% endblock %}
+
+{% block content %}
+
+    <div class="row g-4 g-lg-5 align-items-center justify-content-center sb-start">
+
+        {# Welcome panel #}
+        <div class="col-lg-6">
+            <div class="card sb-balance-card border-0 shadow h-100">
+                <div class="card-body p-4 p-md-5">
+                    <i class="bi bi-shield-lock-fill fs-1 sb-muted-light"></i>
+                    <h1 class="display-6 fw-bold mt-3">Banking you can trust.</h1>
+                    <p class="sb-muted-light mb-4">
+                        Manage your balance, deposits and transfers in one secure place.
+                    </p>
+
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex align-items-start gap-3 mb-3">
+                            <i class="bi bi-phone fs-4"></i>
+                            <div>
+                                <div class="fw-semibold">Two-factor authentication</div>
+                                <div class="small sb-muted-light">Every login is confirmed with a code from your authenticator app.</div>
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start gap-3 mb-3">
+                            <i class="bi bi-lock fs-4"></i>
+                            <div>
+                                <div class="fw-semibold">Brute-force protection</div>
+                                <div class="small sb-muted-light">Repeated failed logins temporarily lock the account.</div>
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-start gap-3">
+                            <i class="bi bi-clock-history fs-4"></i>
+                            <div>
+                                <div class="fw-semibold">Automatic session timeout</div>
+                                <div class="small sb-muted-light">You are logged out after a period of inactivity.</div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        {# Login form #}
+        <div class="col-md-8 col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <h2 class="h3 fw-bold mb-1">Log in</h2>
+                    <p class="text-body-secondary mb-4">Welcome back to SecureBank.</p>
+
+                    {# Same message for an unknown username and a wrong password, so attackers cannot tell which usernames exist #}
+                    {% if error %}
+                    <div class="alert alert-danger py-2" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="id_username" class="form-label">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                {# Only the username is sent back after a failed attempt, never the password #}
+                                <input type="text" class="form-control" id="id_username" name="username"
+                                       value="{{ username|default:'' }}" autocomplete="username"
+                                       autocapitalize="none" required autofocus>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="id_password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-key"></i></span>
+                                <input type="password" class="form-control" id="id_password" name="password"
+                                       autocomplete="current-password" required>
+                            </div>
+                        </div>
+
+                        <div class="text-end mb-4">
+                            <a href="/accounts/password-reset/" class="small">Forgot password?</a>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary sb-btn w-100 py-2">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Log in
+                        </button>
+                    </form>
+
+                    <hr class="my-4">
+
+                    <p class="text-center text-body-secondary mb-0">
+                        Don't have an account?
+                        <a href="/accounts/register/" class="fw-semibold">Register</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

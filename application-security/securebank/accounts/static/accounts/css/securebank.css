@@ -1,0 +1,210 @@
+/* SecureBank theme on top of Bootstrap 5 */
+
+:root {
+    --sb-navy: #0b2545;
+    --sb-blue: #13315c;
+    --sb-accent: #2a6fdb;
+    --sb-bg: #f3f6fb;
+}
+
+.sb-body {
+    background-color: var(--sb-bg);
+    min-height: 100vh;
+}
+
+.sb-navbar {
+    background-color: var(--sb-navy);
+}
+
+/* Balance card */
+.sb-balance-card {
+    background: linear-gradient(135deg, var(--sb-navy) 0%, var(--sb-blue) 55%, var(--sb-accent) 100%);
+    color: #fff;
+    border-radius: 1rem;
+}
+
+.sb-balance {
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.sb-muted-light {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* Cards */
+.card {
+    border-radius: 1rem;
+}
+
+.sb-action-icon {
+    font-size: 1.75rem;
+    color: var(--sb-accent);
+}
+
+.sb-action {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sb-action:hover,
+.sb-action:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(11, 37, 69, 0.15) !important;
+}
+
+/* Balance line on the deposit, withdraw and transfer pages */
+.sb-balance-strip {
+    background-color: var(--sb-bg);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Recent activity list on the dashboard */
+.sb-activity-icon {
+    font-size: 1.35rem;
+    color: var(--sb-accent);
+}
+
+.sb-amount {
+    font-variant-numeric: tabular-nums;
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+/* Actions whose backend is not built yet */
+.sb-action-soon {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.sb-action-soon .sb-action-icon {
+    color: var(--bs-secondary-color);
+}
+
+/* Start (login) page */
+.sb-start {
+    min-height: calc(100vh - 12rem);
+}
+
+.sb-btn {
+    background-color: var(--sb-accent);
+    border-color: var(--sb-accent);
+}
+
+.sb-btn:hover,
+.sb-btn:focus {
+    background-color: var(--sb-blue);
+    border-color: var(--sb-blue);
+}
+
+/* Register and MFA pages */
+.sb-step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background-color: #e8eef9;
+    color: var(--sb-accent);
+    font-size: 1.6rem;
+}
+
+.sb-step-number {
+    flex: 0 0 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--sb-navy);
+    color: #fff;
+    font-weight: 600;
+}
+
+.sb-qr {
+    max-width: 220px;
+}
+
+.sb-code-form {
+    max-width: 320px;
+}
+
+.sb-code {
+    letter-spacing: 0.5em;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.sb-rules li {
+    color: var(--bs-secondary-color);
+}
+
+.sb-rules li.sb-rule-ok {
+    color: var(--bs-success);
+}
+
+/* Empty state */
+.sb-empty-icon {
+    font-size: 2rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Transaction log hash chain */
+.sb-hash {
+    font-size: 0.78rem;
+    word-break: break-all;
+    color: var(--bs-body-color);
+}
+
+.sb-chain-verdict-icon {
+    font-size: 2.25rem;
+}
+
+.sb-chain-verdict-ok {
+    border-left: 6px solid var(--bs-success) !important;
+}
+
+.sb-chain-verdict-ok .sb-chain-verdict-icon {
+    color: var(--bs-success);
+}
+
+.sb-chain-verdict-bad {
+    border-left: 6px solid var(--bs-danger) !important;
+    background-color: var(--bs-danger-bg-subtle);
+}
+
+.sb-chain-verdict-bad .sb-chain-verdict-icon {
+    color: var(--bs-danger);
+}
+
+.sb-block {
+    border-left: 4px solid var(--sb-accent) !important;
+}
+
+.sb-block-bad {
+    border-left-color: var(--bs-danger) !important;
+    background-color: var(--bs-danger-bg-subtle);
+}
+
+.sb-chain-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0 0.35rem 1.25rem;
+    color: var(--sb-accent);
+}
+
+.sb-chain-link-bad {
+    color: var(--bs-danger);
+}
+
+.sb-genesis {
+    background-color: var(--bs-secondary-bg);
+}

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Area</title>
+</head>
+<body>
+
+    <h1>SecureBank Admin Area</h1>
+
+    <p>Welcome {{ request.user.username }}</p>
+    <p>Role: {{ request.user.profile.role }}</p>
+
+    <p>This page is accessible only to ADMIN users.</p>
+
+    <a href="/accounts/dashboard/">Back to Dashboard</a>
+
+</body>
+</html>

@@ -1,0 +1,97 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+
+{% block title %}Create account · SecureBank{% endblock %}
+
+{% block content %}
+
+    <div class="row justify-content-center sb-start align-items-center">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <span class="sb-step-icon"><i class="bi bi-person-plus"></i></span>
+                        <h1 class="h3 fw-bold mt-3 mb-1">Create your account</h1>
+                        <p class="text-body-secondary mb-0">It only takes a minute. You will set up two-factor login next.</p>
+                    </div>
+
+                    {% if error %}
+                    <div class="alert alert-danger py-2" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+                    </div>
+                    {% endif %}
+
+                    {# The browser checks below are only for convenience; register_view validates everything again on the server #}
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="id_username" class="form-label">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                <input type="text" class="form-control" id="id_username" name="username"
+                                       value="{{ username|default:'' }}" minlength="3" maxlength="10"
+                                       pattern="[A-Za-z0-9_]+" autocomplete="username" autocapitalize="none"
+                                       aria-describedby="usernameHelp" required autofocus>
+                            </div>
+                            <div id="usernameHelp" class="form-text">3–10 characters: letters, numbers and underscores.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="id_email" class="form-label">Email address</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control" id="id_email" name="email"
+                                       value="{{ email|default:'' }}" maxlength="254"
+                                       autocomplete="email" autocapitalize="none" spellcheck="false"
+                                       placeholder="name@example.com" aria-describedby="emailHelp" required>
+                            </div>
+                            <div id="emailHelp" class="form-text">Other customers use this address to send you money.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="id_password" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-key"></i></span>
+                                <input type="password" class="form-control" id="id_password" name="password"
+                                       autocomplete="new-password" aria-describedby="passwordRules" required>
+                            </div>
+                            <ul id="passwordRules" class="list-unstyled small mt-2 mb-0 sb-rules">
+                                <li data-rule="length"><i class="bi bi-circle"></i> At least 8 characters</li>
+                                <li data-rule="upper"><i class="bi bi-circle"></i> An uppercase letter</li>
+                                <li data-rule="lower"><i class="bi bi-circle"></i> A lowercase letter</li>
+                                <li data-rule="number"><i class="bi bi-circle"></i> A number</li>
+                                <li data-rule="special"><i class="bi bi-circle"></i> A special character</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="id_password_confirm" class="form-label">Confirm password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-key-fill"></i></span>
+                                <input type="password" class="form-control" id="id_password_confirm"
+                                       name="password_confirm" autocomplete="new-password" required>
+                            </div>
+                            <div id="matchHint" class="form-text"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary sb-btn w-100 py-2">
+                            <i class="bi bi-person-check me-1"></i>Create account
+                        </button>
+                    </form>
+
+                    <hr class="my-4">
+
+                    <p class="text-center text-body-secondary mb-0">
+                        Already have an account?
+                        <a href="/accounts/login/" class="fw-semibold">Log in</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Live checklist only; the same rules are enforced by the password validators on the server #}
+    <script src="{% static 'accounts/js/register.js' %}"></script>
+
+{% endblock %}
