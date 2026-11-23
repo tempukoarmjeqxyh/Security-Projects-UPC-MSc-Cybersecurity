@@ -7,6 +7,7 @@ Lab work from my Master in Cyber Security at Universitat Politècnica de Catalun
 | [RC4 key recovery](cryptography/rc4-key-recovery) | Recovered a 13-byte RC4 key from weak IVs (FMS-style attack) | Python |
 | [Merkle tree](cryptography/merkle-tree) | Built a Merkle hash tree with membership proofs and appending | Python, hashlib |
 | [MAC forgery](cryptography/mac-forgery-attacks) | MD5 length extension attack against a naive MAC | C, OpenSSL |
+| [Hybrid encryption](cryptography/hybrid-encryption) | Hashed ElGamal key agreement with AES-128-CBC and HMAC-SHA256 (encrypt-then-MAC), tested against the course's reference implementation | Bash, OpenSSL |
 | [Shellcoding](malware/shellcoding) | Null-free shellcode for Linux (32/64-bit) and a Windows MessageBox | NASM, C |
 | [LD_PRELOAD rootkits](malware/rootkits) | Hiding a process from `ps` and faking file contents in userland | C, C++ |
 | [SecureBank](application-security/securebank) | Django banking app built secure-by-design (MFA, brute-force lockout, CSP, HMAC hash-chained audit log), then attacked and fixed with ZAP, Bandit and manual tests | Python, Django, nginx, OWASP ZAP |
