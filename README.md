@@ -8,6 +8,7 @@ Lab work from my Master in Cyber Security at Universitat Politècnica de Catalun
 | [Merkle tree](cryptography/merkle-tree) | Built a Merkle hash tree with membership proofs and appending | Python, hashlib |
 | [MAC forgery](cryptography/mac-forgery-attacks) | MD5 length extension attack against a naive MAC | C, OpenSSL |
 | [Hybrid encryption](cryptography/hybrid-encryption) | Hashed ElGamal key agreement with AES-128-CBC and HMAC-SHA256 (encrypt-then-MAC), tested against the course's reference implementation | Bash, OpenSSL |
+| [ECDSA certificates](cryptography/ecdsa-certificates) | ECDSA P-256 key pair and certificate from the course CA, then checked three signed documents against the root CA and CRLs (one valid, one impersonation, one revoked with a forged CRL) | OpenSSL |
 | [Shellcoding](malware/shellcoding) | Null-free shellcode for Linux (32/64-bit) and a Windows MessageBox | NASM, C |
 | [LD_PRELOAD rootkits](malware/rootkits) | Hiding a process from `ps` and faking file contents in userland | C, C++ |
 | [SecureBank](application-security/securebank) | Django banking app built secure-by-design (MFA, brute-force lockout, CSP, HMAC hash-chained audit log), then attacked and fixed with ZAP, Bandit and manual tests | Python, Django, nginx, OWASP ZAP |
