@@ -11,7 +11,7 @@ Lab work from my Master in Cyber Security at Universitat Politècnica de Catalun
 | [ECDSA certificates](cryptography/ecdsa-certificates) | ECDSA P-256 key pair and certificate from the course CA, then checked three signed documents against the root CA and CRLs (one valid, one impersonation, one revoked with a forged CRL) | OpenSSL |
 | [Shellcoding](malware/shellcoding) | Null-free shellcode for Linux (32/64-bit) and a Windows MessageBox | NASM, C |
 | [LD_PRELOAD rootkits](malware/rootkits) | Hiding a process from `ps` and faking file contents in userland | C, C++ |
-| [Infostealer (app-bound key)](malware/infostealer-v20-app-bound-key) | Group project studying Chromium browser-data infostealers on Windows and the app-bound encryption boundary, from a defensive/detection perspective | Python |
+| [Infostealer (app-bound key)](malware/infostealer-v20-app-bound-key) | Bypasses v10 DPAPI and v20 app-bound encryption to fetch usernames, passwords, cookies, history and autofill data from Chromium browsers | Python |
 | [SecureBank](application-security/securebank) | Django banking app built secure-by-design (MFA, brute-force lockout, CSP, HMAC hash-chained audit log), then attacked and fixed with ZAP, Bandit and manual tests | Python, Django, nginx, OWASP ZAP |
 | [Packet sniffer](network-monitoring/http-https-sniffer) | Sniffer for HTTP/HTTPS traffic using libpcap | C++, libpcap |
 | [NetFlow lab](network-monitoring/netflow-lab) | NetFlow exporter + collector setup, traffic stats and sampling | softflowd, nfdump |
