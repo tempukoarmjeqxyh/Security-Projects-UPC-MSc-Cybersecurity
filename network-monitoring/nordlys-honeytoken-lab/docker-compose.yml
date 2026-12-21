@@ -1,0 +1,149 @@
+# Nordlys honeytoken lab. Everything stays on this machine:
+#  - "lab" is an internal network (no internet), shared by victim services and the attacker.
+#  - Monitoring binds to 127.0.0.1:8088 (credentials required). Honey Postgres is published
+#    on 5432/5433 so an external attacker can follow the /.env bait.
+name: nordlys-honeylab
+
+networks:
+  lab:
+    internal: true
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]
+  mgmt: {}
+
+volumes:
+  cowrie-log: {}
+  alerts: {}
+  weblog: {}      # nginx JSON access log  -> activity log
+  pgdata: {}      # Postgres data + JSON statement log -> activity log
+  secretsdata: {} # second Postgres, different lab IP, JSON statement log -> activity log
+
+secrets:
+  dashboard_password:
+    file: ./.secrets/dashboard_password
+  postgres_password:
+    file: ./.secrets/postgres_password
+
+services:
+  web:
+    image: nginx:alpine
+    volumes:
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/site:/usr/share/nginx/html:ro
+      - weblog:/var/log/nginx-lab
+    networks:
+      lab:
+        ipv4_address: 172.30.0.10
+        aliases: [www.nordlys.local, api.nordlys.local]
+      mgmt: {}
+    ports: ["127.0.0.1:8080:80"]
+    depends_on: [collector]
+
+  jumphost:                       # Cowrie medium-interaction SSH honeypot, built from a pinned commit
+    build:
+      context: https://github.com/cowrie/cowrie.git#ce7cbcb4fa7fdaf6e9d6f453013ce116efd5f79c
+      dockerfile: docker/Dockerfile
+    image: nordlys/cowrie:ce7cbcb
+    environment:
+      COWRIE_HONEYPOT_HOSTNAME: nordlys-jump01
+      COWRIE_SSH_LISTEN_ENDPOINTS: "tcp:22:interface=0.0.0.0"
+      COWRIE_SSH_VERSION: "SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u3"
+      COWRIE_SHELL_KERNEL_VERSION: "6.1.0-27-amd64"
+      COWRIE_SHELL_KERNEL_BUILD_STRING: "#1 SMP PREEMPT_DYNAMIC Debian 6.1.115-1 (2024-11-01)"
+      COWRIE_SHELL_FILESYSTEM: /cowrie/custom/fs.pickle
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0   # lets the non-root cowrie user bind port 22
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./jumphost/userdb.txt:/cowrie/cowrie-git/etc/userdb.txt:ro
+      - ./jumphost/fs.pickle:/cowrie/custom/fs.pickle:ro
+      - cowrie-log:/cowrie/cowrie-git/var/log/cowrie
+    networks:
+      lab: { ipv4_address: 172.30.0.20 }
+
+  db:
+    image: postgres:16-alpine
+    # Log every connection and SQL statement as JSON (PGDATA/log/postgresql.json) for the activity log.
+    command: >
+      postgres -c logging_collector=on -c log_destination=jsonlog -c log_directory=log
+      -c log_filename=postgresql.log -c log_rotation_age=0 -c log_statement=all
+      -c log_connections=on -c log_disconnections=on
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      # lab is internal:true; publish to the host also needs mgmt (same pattern as web/collector).
+      lab: { ipv4_address: 172.30.0.30 }
+      mgmt: {}
+    # Bait DB: reachable from outside the lab host (honeytoken account is in /.env on purpose).
+    ports: ["5432:5432"]
+
+  secrets:                    # admin-credential database; outside the host it is :5433 (same IP, different port)
+    image: postgres:16-alpine
+    command: >
+      postgres -c logging_collector=on -c log_destination=jsonlog -c log_directory=log
+      -c log_filename=postgresql.log -c log_rotation_age=0 -c log_statement=all
+      -c log_connections=on -c log_disconnections=on
+    environment:
+      POSTGRES_PASSWORD: secrets-admin-only
+      POSTGRES_DB: nordlys
+    volumes:
+      - ./db/secrets.sql:/docker-entrypoint-initdb.d/secrets.sql:ro
+      - secretsdata:/var/lib/postgresql/data
+    networks:
+      lab: { ipv4_address: 172.30.0.50 }
+      mgmt: {}
+    ports: ["5433:5432"]
+
+  collector:
+    build: ./collector
+    environment:
+      ALERT_LOG: /data/alerts.jsonl
+      ACTIVITY_LOG: /data/activity.jsonl
+      WEB_LOG: /weblog/access.json
+      PG_LOG: /pgdata/log/postgresql.json
+      SECRETS_LOG: /secretsdata/log/postgresql.json
+      COWRIE_LOG: /cowrie/log/cowrie.json
+      DB_DSN: postgresql://postgres@db:5432/postgres
+      DB_PASSWORD_FILE: /run/secrets/postgres_password
+      DASHBOARD_USERNAME: analyst
+      DASHBOARD_PASSWORD_FILE: /run/secrets/dashboard_password
+      WEB_SESSION_TIMEOUT: 1800 
+      HONEY_API_KEY: nl_live_4fK9tQ2xWm7RbZ1pLs8VhC3d
+      LVL3_ENV_PORT: 62584
+      # When PUBLIC_HOST is set (prod .env), bait /.env gets copy-pasteable URLs for outside attackers.
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      BAIT_DB_HOST: ${BAIT_DB_HOST:-}
+      BAIT_DB_PORT: ${BAIT_DB_PORT:-5432}
+      BAIT_SECRETS_HOST: ${BAIT_SECRETS_HOST:-}
+      BAIT_SECRETS_PORT: ${BAIT_SECRETS_PORT:-}
+      BAIT_LVL3_HOST: ${BAIT_LVL3_HOST:-}
+      WEBHOOK_URL: ${WEBHOOK_URL:-}
+    secrets: [dashboard_password, postgres_password]
+    volumes:
+      - cowrie-log:/cowrie/log:ro
+      - weblog:/weblog:ro
+      - pgdata:/pgdata:ro
+      - secretsdata:/secretsdata:ro
+      - alerts:/data
+    networks:
+      lab: { ipv4_address: 172.30.0.40, aliases: [collector-ingest] }
+      mgmt: {}
+    ports:
+      # Dashboard only. Do not publish 62584 here — Compose merges ports with prod.yml,
+      # and collector host-publish of 62584 hangs (userland-proxy:false). Prod publishes
+      # 62584 on Caddy instead. In the local lab, hit http://172.30.0.40:62584 from attacker.
+      - "127.0.0.1:8088:8080"
+
+  attacker:                        # our own Kali box; every attack in the demo comes from here
+    build: ./attacker
+    networks:
+      lab: { ipv4_address: 172.30.0.66 }
+    volumes:
+      - ./scripts:/opt/scripts:ro
+    stdin_open: true
+    tty: true

@@ -1,0 +1,64 @@
+# Use on top of the lab file:
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+networks:
+  mgmt:
+    ipam:
+      config: [{ subnet: 172.31.0.0/24 }]
+
+volumes:
+  caddy-data: {}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    # 62584 via Caddy avoids broken collector host-publish with userland-proxy:false
+    ports: ["80:80", "443:443", "62584:62584"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      mgmt: { ipv4_address: 172.31.0.5 }   # nginx trusts X-Forwarded-For from this IP
+    depends_on: [web, collector]
+    restart: unless-stopped
+
+  web:
+    restart: unless-stopped
+
+  jumphost:
+    ports: ["22:22"]
+    networks:
+      mgmt: {}
+    restart: unless-stopped
+
+  db:
+    ports: ["5432:5432"]
+    restart: unless-stopped
+
+  secrets:
+    ports: ["5433:5432"]
+    restart: unless-stopped
+
+  collector:
+    environment:
+      BAIT_APP_URL: https://${SITE_ADDRESS}
+      BAIT_API_URL: https://${SITE_ADDRESS}/api/v1
+      # Required: used for DATABASE_URL, DEPLOY_HOST, OPS_ENV_URL in the generated /.env bait.
+      PUBLIC_HOST: ${PUBLIC_HOST:?set PUBLIC_HOST in .env}
+      BAIT_DEPLOY_HOST: ${PUBLIC_HOST}
+      BAIT_DB_HOST: ${PUBLIC_HOST}
+      BAIT_DB_PORT: "5432"
+      BAIT_SECRETS_HOST: ${PUBLIC_HOST}
+      BAIT_SECRETS_PORT: "5433"
+      BAIT_LVL3_HOST: ${PUBLIC_HOST}
+    # Tarpits only here (22/80 are Cowrie/Caddy). Level-3 :62584 is published on Caddy.
+    ports:
+      - "127.0.0.1:8088:8080"
+      - "21:21"
+      - "9001:9001"
+      - "9123:9123"
+    restart: unless-stopped
+
+  attacker:
+    profiles: ["lab"]

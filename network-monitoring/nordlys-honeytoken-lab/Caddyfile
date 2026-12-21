@@ -1,0 +1,4 @@
+# Caddy gets a Let's Encrypt certificate automatically and redirects HTTP to HTTPS.
+{$SITE_ADDRESS} {
+	reverse_proxy web:80
+}

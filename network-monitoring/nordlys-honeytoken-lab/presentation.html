@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nordlys honeylab — Honeytokens on the public internet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #0C0F0A;
+  --panel: #10150F;
+  --panel2: #161D15;
+  --line: #263325;
+  --green: #7CFC9A;
+  --green-d: #4FA36A;
+  --amber: #FFB000;
+  --text: #D9E5D5;
+  --bright: #F0F8EC;
+  --grey: #8A9488;
+  --mono: 'JetBrains Mono', 'Courier New', monospace;
+  --sans: 'IBM Plex Sans', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #050705; overflow: hidden; }
+body { font-family: var(--sans); color: var(--text); }
+
+/* fixed 1920x1080 stage, scaled to fit the window */
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--bg); overflow: hidden; }
+#stage::after { /* faint scanlines */
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.018) 0 2px, transparent 2px 4px);
+}
+.slide { position: absolute; inset: 0; display: none; }
+.slide.active { display: block; }
+
+/* terminal window */
+.win { position: absolute; inset: 40px; border: 2px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 22px; border-bottom: 2px solid var(--line); background: #0E130D; }
+.dot { width: 14px; height: 14px; border-radius: 7px; background: #2A3529; }
+.dot.r { background: #6B3B33; } .dot.y { background: #6E5A2A; } .dot.g { background: #2F5B3A; }
+.bar .title { flex: 1; text-align: center; font-family: var(--mono); font-size: 20px; color: var(--grey); margin-right: 72px; }
+.body { position: absolute; top: 52px; left: 0; right: 0; bottom: 0; padding: 40px 72px 0; }
+.foot { position: absolute; left: 72px; right: 72px; bottom: 26px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 18px; color: #5E6A5C; }
+
+/* prompt + heading */
+.prompt { font-family: var(--mono); font-size: 26px; color: var(--grey); white-space: nowrap; }
+.prompt .u { color: var(--green); font-weight: 600; }
+.prompt .p { color: #7FB7FF; }
+.prompt .cmd { color: var(--bright); }
+.cursor { display: inline-block; width: 14px; height: 28px; background: var(--green); vertical-align: -5px; margin-left: 4px; animation: blink 1s steps(1) infinite; }
+.slide.typed .prompt .cursor { animation: none; opacity: 0; }
+@keyframes blink { 50% { opacity: 0; } }
+h1 { font-family: var(--mono); font-weight: 800; font-size: 54px; line-height: 1.12; color: var(--bright); margin: 18px 0 34px; letter-spacing: -1px; }
+h1 .g { color: var(--green); }
+h1 .a { color: var(--amber); }
+p { margin: 0; }
+
+/* reveal after the command has been typed */
+.r { opacity: 0; transform: translateY(10px); transition: opacity .45s ease, transform .45s ease; }
+.slide.typed .r { opacity: 1; transform: none; }
+
+/* shared pieces */
+.k { font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--green); }
+.k.a { color: var(--amber); }
+.box { background: var(--panel2); border: 2px solid var(--line); border-radius: 10px; padding: 26px 30px; }
+.box.hot { border-color: var(--amber); }
+.box.ok { border-color: var(--green-d); }
+.box h3 { font-family: var(--mono); font-size: 28px; color: var(--bright); margin: 10px 0 12px; font-weight: 600; }
+.box p { font-size: 26px; line-height: 1.4; }
+.soft { color: var(--grey); }
+.note { font-family: var(--mono); font-size: 22px; color: var(--grey); line-height: 1.5; }
+.note b { color: var(--green); font-weight: 600; }
+.mono { font-family: var(--mono); }
+.amber { color: var(--amber); }
+.green { color: var(--green); }
+.badge { display: inline-block; font-family: var(--mono); font-size: 18px; font-weight: 800; color: #1A1200; background: var(--amber); border-radius: 4px; padding: 2px 8px; letter-spacing: 1px; vertical-align: 3px; }
+.slide.typed .badge.flash { animation: flash .35s steps(1) 4; }
+@keyframes flash { 50% { background: transparent; color: var(--amber); outline: 2px solid var(--amber); } }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.code { background: #070A06; border: 2px solid var(--line); border-radius: 8px; padding: 18px 22px; font-family: var(--mono); font-size: 21px; line-height: 1.5; color: var(--text); white-space: pre; }
+.code .c { color: #5E6A5C; }
+.code .s { color: var(--green); }
+.shot { border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+.shot img { display: block; width: 100%; height: auto; }
+.cap { font-family: var(--mono); font-size: 19px; color: var(--grey); margin-top: 10px; line-height: 1.45; }
+table.t { border-collapse: collapse; width: 100%; font-size: 25px; }
+table.t th { font-family: var(--mono); font-size: 19px; letter-spacing: 2px; text-transform: uppercase; color: var(--green); text-align: left; font-weight: 600; padding: 12px 18px; border-bottom: 2px solid var(--line); }
+table.t td { padding: 15px 18px; border-bottom: 1px solid var(--line); line-height: 1.35; vertical-align: top; }
+table.t td.m { font-family: var(--mono); color: var(--bright); white-space: nowrap; }
+
+/* cover */
+#lograin { position: absolute; inset: 0; padding: 30px 44px; font-family: var(--mono); font-size: 21px; line-height: 1.75; color: #2E4A30; white-space: pre; overflow: hidden; }
+#lograin .al { color: #7A5C14; }
+.cover-main { position: absolute; left: 110px; top: 210px; width: 1500px; }
+.cover-main h1 { font-size: 104px; line-height: 1.02; letter-spacing: -3px; margin: 30px 0 36px; }
+.cover-main .lead { font-size: 34px; line-height: 1.4; color: var(--text); width: 1250px; }
+.cover-main .meta { font-family: var(--mono); font-size: 24px; color: var(--grey); margin-top: 56px; }
+.cover-main .meta b { color: var(--green); font-weight: 600; }
+.cover-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16,21,15,.92) 0%, rgba(16,21,15,.78) 58%, rgba(16,21,15,.35) 100%); }
+
+/* architecture diagram */
+.diagram { position: relative; width: 1696px; height: 640px; }
+.diagram svg { position: absolute; left: 0; top: 0; }
+.zone { position: absolute; top: 88px; width: 520px; height: 436px; border: 2px solid var(--line); border-radius: 12px; }
+.zone .k { position: absolute; left: 22px; top: 14px; font-size: 18px; }
+.node { position: absolute; width: 456px; height: 80px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel2); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-family: var(--mono); font-size: 23px; color: var(--bright); line-height: 1.3; }
+.node small { font-size: 18px; color: var(--grey); }
+.node.hot { border-color: var(--amber); color: var(--amber); }
+.node.dash { border: 2px dashed var(--amber); }
+.node.core { border-color: var(--green); background: #173022; color: var(--green); font-weight: 800; }
+.node.ok { border-color: var(--green-d); color: var(--green); }
+
+/* workflow staircase */
+.stair { display: flex; flex-direction: column; gap: 22px; margin-top: 10px; }
+.step { display: flex; align-items: center; gap: 34px; padding: 24px 34px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel2); }
+.step .n { font-family: var(--mono); font-size: 44px; font-weight: 800; color: var(--amber); width: 80px; }
+.step h3 { font-family: var(--mono); font-size: 32px; color: var(--bright); margin: 0 0 6px; }
+.step p { font-size: 26px; color: var(--grey); }
+.step.last { border-color: var(--green-d); background: #142A1C; }
+.step.last .n { color: var(--green); }
+
+/* bait ladder */
+.ladder { display: flex; flex-direction: column; gap: 16px; }
+.rung { display: grid; grid-template-columns: 150px 1fr 230px; align-items: center; gap: 22px; }
+.rung .lv { font-family: var(--mono); font-size: 26px; font-weight: 800; color: var(--amber); border: 2px solid #5A4510; border-radius: 8px; text-align: center; padding: 22px 0; background: #1B170C; }
+.chain { display: flex; align-items: center; gap: 0; }
+.chain .c { border: 2px solid var(--line); border-radius: 8px; background: var(--panel2); padding: 14px 20px; font-family: var(--mono); font-size: 21px; color: var(--bright); line-height: 1.3; max-width: 400px; }
+.chain .ar { flex: 1; min-width: 40px; height: 2px; background: var(--amber); position: relative; margin: 0 6px; }
+.chain .ar::after { content: ""; position: absolute; right: -2px; top: -6px; border-left: 12px solid var(--amber); border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+.rung .win-box { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--green); border: 2px solid var(--green-d); border-radius: 8px; background: #142A1C; text-align: center; padding: 14px 0; line-height: 1.3; }
+
+/* flow row */
+.flow { display: grid; grid-template-columns: 1fr 50px 1fr 50px 1fr 50px 1fr; align-items: center; }
+.flow .box { padding: 20px 24px; }
+.flow .box h3 { margin: 0 0 6px; font-size: 26px; }
+.flow .box p { font-size: 21px; color: var(--grey); }
+.flow .op { text-align: center; font-family: var(--mono); font-size: 34px; color: var(--amber); }
+
+/* term replay */
+.term { background: #070A06; border: 2px solid var(--line); border-radius: 10px; padding: 18px 22px; font-family: var(--mono); font-size: 17px; line-height: 1.5; color: var(--text); white-space: pre; overflow: hidden; height: 790px; }
+.term .h { color: var(--bright); font-weight: 600; }
+.term .al { color: var(--amber); font-weight: 600; }
+.term .dim { color: #5E6A5C; }
+.term .er { color: #FF8F7A; }
+
+/* stats */
+.stat .n { font-family: var(--mono); font-size: 66px; font-weight: 800; color: var(--bright); line-height: 1.05; }
+.stat .l { font-size: 24px; color: var(--grey); margin-top: 6px; }
+.stat.hot .n { color: var(--amber); }
+.bars { display: flex; align-items: flex-end; gap: 26px; height: 270px; border-bottom: 2px solid var(--line); padding: 0 10px; }
+.bars .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.bars .v { font-family: var(--mono); font-size: 22px; color: var(--bright); margin-bottom: 8px; }
+.bars .b { width: 100%; background: var(--green-d); border-radius: 4px 4px 0 0; transform-origin: bottom; }
+.bars .b.hi { background: var(--green); }
+.slide.typed .bars .b { animation: grow .8s ease-out both; }
+@keyframes grow { from { transform: scaleY(0); } }
+.days { display: flex; gap: 26px; padding: 0 10px; margin-top: 10px; }
+.days span { flex: 1; text-align: center; font-family: var(--mono); font-size: 20px; color: var(--grey); }
+.hbar { display: grid; grid-template-columns: 250px 1fr 110px; align-items: center; gap: 18px; margin-bottom: 14px; font-size: 23px; }
+.hbar .lab { font-family: var(--mono); color: var(--text); font-size: 21px; }
+.hbar .track { height: 24px; }
+.hbar .fill { height: 100%; background: var(--green-d); border-radius: 3px; transform-origin: left; }
+.slide.typed .hbar .fill { animation: growx .8s ease-out both; }
+@keyframes growx { from { transform: scaleX(0); } }
+.hbar .num { font-family: var(--mono); color: var(--bright); text-align: right; font-size: 21px; }
+.uniq { font-family: var(--mono); font-size: 27px; line-height: 1.9; }
+.uniq .c { display: inline-block; width: 110px; text-align: right; margin-right: 26px; color: var(--bright); font-weight: 600; }
+.uniq .hot, .uniq .hot .c { color: var(--amber); }
+
+/* mitigation cards */
+.mit { display: flex; flex-direction: column; }
+.mit .big { font-family: var(--mono); font-size: 50px; font-weight: 800; color: var(--bright); margin: 12px 0 4px; }
+.mit.rec .big { color: var(--amber); }
+.mit .txt { font-size: 21px; line-height: 1.4; }
+.mit .why { font-size: 20px; line-height: 1.4; color: var(--grey); margin-top: 12px; }
+.mit .where { font-family: var(--mono); font-size: 16px; color: var(--green); margin: auto 0 10px; padding-top: 18px; line-height: 1.4; }
+.mit .code { font-size: 16px; padding: 12px 14px; }
+.mit4 .box { padding: 18px 20px; }
+.mit4 .k { font-size: 17px; letter-spacing: 1.5px; }
+.mit4 .big { font-size: 42px; margin: 8px 0 2px; }
+.mit4 .where { padding-top: 12px; }
+
+/* notes + help */
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: rgba(8,11,7,.96); border-top: 2px solid var(--green-d); color: var(--text); font: 17px/1.55 var(--sans); padding: 16px 28px 20px; display: none; z-index: 100; }
+#notes.on { display: block; }
+#notes .h { font-family: var(--mono); color: var(--green); font-size: 14px; letter-spacing: 2px; margin-bottom: 6px; }
+#help { position: fixed; right: 18px; bottom: 14px; font: 13px var(--mono); color: #6F7B6D; z-index: 90; transition: opacity 1s; }
+#progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--green); z-index: 100; transition: width .3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .r { transition: none; }
+  .cursor { animation: none; }
+  .slide.typed .bars .b, .slide.typed .hbar .fill, .slide.typed .badge.flash { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage">
+
+<!-- 1 · COVER -->
+<section class="slide" data-user="team" data-path="~" data-notes="Open with the company story, not the Docker diagram. One sentence: we put fake secrets on the internet and watched who touched them.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<div id="lograin"></div><div class="cover-shade"></div>
+<div class="cover-main">
+<p class="prompt"><span class="cmd">./present --project nordlys-honeylab</span><span class="cursor"></span></p>
+<h1 class="r">Honeytokens on the<br><span class="g">public internet</span></h1>
+<p class="meta r">NETWORK SECURITY PROJECT · 14–19 December 2026<br><b>Phillip · Melissa · Marcus · Pol · Mo</b></p>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 2 · HONEYPOT VS HONEY CREDENTIAL -->
+<section class="slide" data-user="team" data-path="intro" data-notes="Honeypot is the machine. Honeytoken is the object. Cowrie is a honeypot. The password inside .env is a honeytoken.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">man honeypot</span><span class="cursor"></span></p>
+<h1 class="r">Honeypot vs. <span class="g">honey credential</span></h1>
+<div class="grid2">
+<div class="box r"><p class="k">Honeypot</p><h3>A system that invites attackers</h3><p>Deployed so attackers will interact with it.</p><p class="soft" style="margin-top:14px">Ours: a website, a Cowrie SSH jump host and bait databases.</p></div>
+<div class="box hot r"><p class="k a">Honey credential</p><h3>An object nobody should use</h3><p>A password, an API key, a file or a table row with no authorised use.</p><p class="soft" style="margin-top:14px">Touching it <span class="amber">is</span> the detection.</p></div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 3 · BENEFITS -->
+<section class="slide" data-user="team" data-path="benefits" data-notes="A real .env leak is discovered late. A honeytoken flips that: the first read is the incident, because nobody has a legitimate reason to use it. Go through the four benefits, then the bottom line: it detects, it does not block.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">cat benefits.txt</span><span class="cursor"></span></p>
+<h1 class="r">Why companies use honey credentials</h1>
+<div class="grid2" style="gap:26px">
+<div class="box r"><p class="k">01 · Almost no false alarms</p><p style="margin-top:12px">Nobody has a legitimate reason to use a planted key, so every use is an incident.</p></div>
+<div class="box r"><p class="k">02 · See the real attacker</p><p style="margin-top:12px">Which tools and commands attackers use, and how far they get. We saw curl, python-requests and named scanners.</p></div>
+<div class="box r"><p class="k">03 · Harden from real behaviour</p><p style="margin-top:12px">The log shows what attackers look for first, so you know what to lock down first.</p></div>
+<div class="box r"><p class="k">04 · Cheap and early</p><p style="margin-top:12px">A fake file and a log line. It warns you before a real secret is used.</p></div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 4 · SCOPE -->
+<section class="slide" data-user="team" data-path="scope" data-notes="Read the four aims.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">cat scope.md</span><span class="cursor"></span></p>
+<h1 class="r">What we set out to do</h1>
+<table class="t r" style="font-size:28px">
+<tr><td class="m" style="color:var(--green);width:330px">THE BAIT</td><td>Nordlys Logistics, a fake company built to attract attackers.</td></tr>
+<tr><td class="m" style="color:var(--green)">A LADDER</td><td>Five levels of difficulty, all leading to the same planted admin login.</td></tr>
+<tr><td class="m" style="color:var(--green)">ONE TIMELINE</td><td>Web, SSH and database events in one activity log, with alerts and a private dashboard.</td></tr>
+<tr><td class="m" style="color:var(--green)">A PUBLIC RUN</td><td>The site and SSH on a public server for five days, to see which levels the internet reaches.</td></tr>
+</table>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 5 · ARCHITECTURE -->
+<section class="slide" data-user="team" data-path="architecture" data-notes="Walk left to right. The attacker only reaches the public front: the HTTPS proxy, the Flask bait and Cowrie on port 22. Everything they touch is collected in the middle. The dashboard is a different door on the right, reachable only by the research team through admin SSH. The bait database for levels 4 and 5 sits on its own address.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">tree infrastructure/</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:22px">One public front, <span class="g">everything else private</span></h1>
+<div class="diagram r">
+<svg width="1696" height="640" aria-hidden="true">
+<defs>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4FA36A"/></marker>
+<marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FFB000"/></marker>
+</defs>
+<g stroke="#4FA36A" stroke-width="2.5" fill="none" marker-end="url(#ag)">
+<path d="M260 60 V146"/><path d="M260 228 V266"/>
+<path d="M488 308 H618"/><path d="M488 428 H618"/>
+<path d="M848 228 V266"/><path d="M848 348 V386"/>
+<path d="M1076 428 H1436 V350"/>
+<path d="M1436 60 V146"/><path d="M1436 228 V266"/>
+</g>
+<path d="M32 308 H14 V582 H30" stroke="#FFB000" stroke-width="2.5" stroke-dasharray="8 7" fill="none" marker-end="url(#aa)"/>
+</svg>
+<div class="node hot" style="left:32px;top:0;height:60px">Attacker / visitor</div>
+<div class="node ok" style="left:1208px;top:0;height:60px">Research team</div>
+<div class="zone" style="left:0"><span class="k a">Public attack surface</span></div>
+<div class="zone" style="left:588px"><span class="k">Private collection &amp; storage</span></div>
+<div class="zone" style="left:1176px"><span class="k">Private administration</span></div>
+<div class="node" style="left:32px;top:148px">HTTPS proxy<small>:443</small></div>
+<div class="node" style="left:32px;top:268px">Flask web bait<small>/admin · API · .env</small></div>
+<div class="node" style="left:32px;top:388px">Cowrie SSH honeypot<small>:22 · fake jump host</small></div>
+<div class="node" style="left:620px;top:148px">Main database</div>
+<div class="node core" style="left:620px;top:268px">Central collector</div>
+<div class="node" style="left:620px;top:388px">Activity &amp; alert logs</div>
+<div class="node" style="left:1208px;top:148px">Admin SSH<small>:49222 · keys only</small></div>
+<div class="node" style="left:1208px;top:268px">Dashboard<small>127.0.0.1:8088 · authenticated</small></div>
+<div class="node dash" style="left:32px;top:552px;height:60px;width:560px;color:var(--amber)">Separate bait database · levels 4–5</div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 6 · ATTACKER WORKFLOW -->
+<section class="slide" data-user="team" data-path="workflow" data-notes="This is how we expected an attacker to move, in theory. Each step of the bait is designed for one stage: something to find, something to use, and a log entry for every step.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">cat attacker_workflow.txt</span><span class="cursor"></span></p>
+<h1 class="r">How we expected an attacker to move</h1>
+<div class="stair">
+<div class="step r" style="margin-right:0"><span class="n">01</span><div><h3>Reconnaissance</h3><p>Discover exposed services and resources</p></div></div>
+<div class="step r" style="margin-left:90px"><span class="n">02</span><div><h3>Discovery</h3><p>Find planted credentials or sensitive information</p></div></div>
+<div class="step r" style="margin-left:180px"><span class="n">03</span><div><h3>Credential use</h3><p>Use what was found to reach another decoy resource</p></div></div>
+<div class="step last r" style="margin-left:270px"><span class="n">04</span><div><h3>Behavioural evidence</h3><p>Every step is recorded, and using bait raises an alert</p></div></div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 7 · BAIT LADDER -->
+<section class="slide" data-user="team" data-path="bait-ladder" data-notes="Same prize every time: log in at /admin. Level 1 is the obvious password. Level 2 is the leaked .env. Level 3 hides the env file on an uncommon port. Level 4 puts the password in a separate bait database. Level 5 puts that database on another IP, so a scan of the web host cannot skip the API.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">./bait-ladder --levels 1-5</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:26px">Five levels, <span class="g">one prize: /admin</span></h1>
+<div class="ladder">
+<div class="rung r"><span class="lv">Level 1</span><div class="chain"><span class="c">Default credentials<br>admin / admin</span><span class="ar"></span></div><span class="win-box">/admin<br>login ✓</span></div>
+<div class="rung r"><span class="lv">Level 2</span><div class="chain"><span class="c">Read /.env</span><span class="ar"></span><span class="c">Level 2 admin password</span><span class="ar"></span></div><span class="win-box">/admin<br>login ✓</span></div>
+<div class="rung r"><span class="lv">Level 3</span><div class="chain"><span class="c">Uncommon port</span><span class="ar"></span><span class="c">env file with the full<br>level 3 login</span><span class="ar"></span></div><span class="win-box">/admin<br>login ✓</span></div>
+<div class="rung r"><span class="lv">Level 4</span><div class="chain"><span class="c">/.env: DB address<br>+ credentials</span><span class="ar"></span><span class="c">Bait database:<br>read admin password</span><span class="ar"></span></div><span class="win-box">/admin<br>login ✓</span></div>
+<div class="rung r"><span class="lv">Level 5</span><div class="chain"><span class="c">/.env: API address<br>+ fake credentials</span><span class="ar"></span><span class="c">API error reveals<br>DB host + port</span><span class="ar"></span><span class="c">DB on another IP:<br>read admin password</span><span class="ar"></span></div><span class="win-box">/admin<br>login ✓</span></div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 8 · DETECTION FLOW -->
+<section class="slide" data-user="team" data-path="detection" data-notes="Everything that reaches the server is written to the activity log. Only touching bait also writes an alert. Two real requests from our log: a WordPress scanner hitting a page we don't have, which is just noise, and the very first .env download, which fired web.env_file. SSH and the database follow the same rule: a wrong password is activity, the planted password is an alert. Reading the fake card table triggers a Postgres notification that the collector listens for.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">tail -f collector.log</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:28px">How a request becomes an <span class="a">alert</span></h1>
+<div class="flow r">
+<div class="box"><h3>Sources</h3><p>nginx, Cowrie, Postgres</p></div><span class="op">→</span>
+<div class="box"><h3>Collector</h3><p>reads every log, checks for bait</p></div><span class="op">→</span>
+<div class="box"><h3>activity.jsonl</h3><p>every request, always</p></div><span class="op">+</span>
+<div class="box hot"><h3 class="amber">alerts.jsonl</h3><p>only when bait is touched</p></div>
+</div>
+<div class="grid2" style="margin-top:32px">
+<div class="box r"><p class="k" style="color:var(--grey)">Just noise</p><h3>GET /wp-login.php → 404</h3><p class="soft" style="font-size:23px">A scanner looking for a WordPress login · 16 Dec</p>
+<div class="code" style="margin-top:18px">activity.jsonl  <span class="s">✓ written</span>
+alerts.jsonl    <span class="c">— none</span></div></div>
+<div class="box hot r"><p class="k a">Bait touched</p><h3>GET /.env → 200</h3><p class="soft" style="font-size:23px">A bot taking our fake secrets file · 14 Dec, 18:14</p>
+<div class="code" style="margin-top:18px">activity.jsonl  <span class="s">✓ written</span>
+alerts.jsonl    <span class="badge flash">ALERT</span> <span class="amber">web.env_file</span></div></div>
+</div>
+<p class="note r" style="margin-top:28px">&gt; <b>activity log</b> = investigate afterwards · <span class="amber">alerts</span> = react now</p>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 9 · FOUR VIEWS -->
+<section class="slide" data-user="team" data-path="dashboard" data-notes="Four ways to look at one log. The dashboard shows alerts as they happen. Activity is the raw timeline. Sessions group requests by IP and user agent, so you can follow one visitor from start to end; the export has 1,454 web sessions. The export is what the results are built from. Hand-over: next, how we deployed it, and an attack on it live.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">ssh -L 8088:127.0.0.1:8088 admin@nordlys -p 49222</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:26px">Four views of the same log</h1>
+<div style="display:grid;grid-template-columns:720px 1fr;gap:40px;align-items:start">
+<table class="t r" style="font-size:23px">
+<tr><th>View</th><th>What it is for</th></tr>
+<tr><td class="m">Dashboard</td><td>Live alert table: which bait, which IP, which hostname. Refreshes every 5 s.</td></tr>
+<tr><td class="m">Activity</td><td>Every request: time, IP, hostname, path, status, session.</td></tr>
+<tr><td class="m">Sessions</td><td>Visits grouped by IP and user agent. Click one to see everything it did.</td></tr>
+<tr><td class="m">Export</td><td>activity.jsonl and CSV, the source of our results.</td></tr>
+</table>
+<div class="r"><div class="shot"><img src="img/dashboard-activity.png" alt="The dashboard's activity log, filtered to alerts: random_api_endpoint_accessed and web.env_file hits on bitcoinsafetech.duckdns.org, and a level 2 admin login on 51-21-205-149.sslip.io."></div>
+<p class="cap">The activity log, filtered to alerts. Only on 127.0.0.1:8088, reached through an SSH tunnel.</p></div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 10 · DEPLOYMENT -->
+<section class="slide" data-user="team" data-path="setup" data-notes="Name the services, then the two commands. One constraint worth saying: Amazon's own public hostname cannot get a Let's Encrypt certificate, so we used DuckDNS and sslip.io names. Use both compose files: the base file is the closed lab, the overlay makes it public.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">docker compose ps</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:26px">Architecture <span class="g">setup</span></h1>
+<div style="display:grid;grid-template-columns:860px 1fr;gap:40px">
+<table class="t r" style="font-size:23px">
+<tr><th>Service</th><th>What runs</th></tr>
+<tr><td class="m">web</td><td>The fake Nordlys site, HTTPS with a Let’s Encrypt certificate</td></tr>
+<tr><td class="m">ssh</td><td>Cowrie honeypot: the fake jump host on :22</td></tr>
+<tr><td class="m">api</td><td>Flask collector: bait routes, alerts, dashboard</td></tr>
+<tr><td class="m">db ×2</td><td>PostgreSQL 16: app database + bait credentials database</td></tr>
+<tr><td class="m">atk</td><td>Kali attacker box, our own (lab only)</td></tr>
+</table>
+<div class="r">
+<div class="code"><span class="c"># one-time: secrets + Cowrie filesystem</span>
+<span class="s">$</span> python3 scripts/setup_secrets.py
+<span class="s">$</span> ./scripts/build_cowrie_fs.sh
+
+<span class="c"># base lab + production overlay</span>
+<span class="s">$</span> docker compose \
+    -f docker-compose.yml \
+    -f docker-compose.prod.yml \
+    up -d --build</div>
+</div>
+</div>
+<p class="note r" style="margin-top:30px">&gt; <b>Base file:</b> every service on an internal network with no internet.<br>&gt; <b>Prod overlay:</b> publishes the bait over HTTPS and switches off our attacker box.<br>&gt; <b>Host:</b> Ubuntu 24.04, 2 vCPU / 4 GB, with DuckDNS and sslip.io names so it can get a certificate.</p>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 11 · HARDENING -->
+<section class="slide" data-user="team" data-path="deployment" data-notes="The left side is meant to be attacked. The right side must never be reachable from the internet. The egress filter means that even if someone breaks out of a container, it cannot be used to attack others.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">sudo ./setup_server.sh</span><span class="cursor"></span></p>
+<h1 class="r"><span class="g">Deployment</span></h1>
+<div class="grid2">
+<div class="box hot r"><p class="k a">Public · exposed on purpose</p>
+<div class="code" style="margin-top:18px;border:none;background:transparent;padding:0;font-size:25px;line-height:1.9">Website        :80 / :443
+Cowrie SSH     :22
+Tarpit ports   21 · 9001 · 9123</div></div>
+<div class="box ok r"><p class="k">Private · never exposed</p>
+<div class="code" style="margin-top:18px;border:none;background:transparent;padding:0;font-size:25px;line-height:1.9">Dashboard      127.0.0.1:8088
+PostgreSQL     internal only
+Admin SSH      :49222, keys only</div></div>
+</div>
+<div class="box r" style="margin-top:30px"><p class="k">Hardening</p>
+<p style="margin-top:12px"><span class="mono green">iptables</span> egress filter: containers can only reach out on ports 53, 80 and 443. Everything else is dropped and logged.</p>
+<p style="margin-top:10px">The real admin login moved off port 22, so Cowrie can own it.</p></div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 12 · OUR ATTACK -->
+<section class="slide" data-user="team" data-path="attack" data-notes="One script plays the attacker against our own server, in three phases: recon, loot, use. Every use of a credential trips a honeytoken. PAUSE=0 runs it without stopping, for a clean live run.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">./live_demo_attack.sh 51-21-205-149.sslip.io</span><span class="cursor"></span></p>
+<h1 class="r">Attack <span class="a">simulation</span></h1>
+<div style="display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:26px">
+<div class="box r"><p class="k" style="color:var(--grey)">Phase 1 · Recon</p>
+<h3>1 · Scan and look</h3><p class="soft" style="font-size:23px">nmap the public host, fetch the landing page</p>
+<p class="mono" style="font-size:20px;margin-top:18px;color:#5E6A5C">no alert</p></div>
+<div class="box r"><p class="k a">Phase 2 · Loot</p>
+<h3>2 · Download /.env</h3><p class="soft" style="font-size:23px">take the exposed secrets file</p>
+<p style="margin-top:18px"><span class="badge flash">ALERT</span> <span class="mono amber" style="font-size:20px">web.env_file</span></p></div>
+<div class="box hot r"><p class="k a">Phase 3 · Use the credentials</p>
+<div class="code" style="margin-top:16px;border:none;background:transparent;padding:0;font-size:20px;line-height:1.75">3 · API key        → <span class="amber">api.honey_key_used</span>
+4 · /admin login   → <span class="amber">web.admin_login</span>
+5 · SSH login      → <span class="amber">ssh.honey_credentials_used</span>
+                     <span class="amber">ssh.bait_file_read</span></div></div>
+</div>
+<p class="note r" style="margin-top:34px">&gt; recon → loot → use. <b>Each use of a credential trips a honeytoken.</b><br>&gt; PAUSE=0 runs it non-stop for a clean live run.</p>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 13 · DEMO OUTPUT -->
+<section class="slide" data-user="team" data-path="demo" data-notes="Do this live if the tunnel is up; this slide is the backup. Left: the script's output, with the secrets masked. Right: what the dashboard saw. 88.29.173.42 is our script: env file, API key, admin level 1 and level 2 in about four seconds. 4.240.56.47 is a real scanner that hit /api/.env at the same moment. The SSH step was refused in this run.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body" style="padding-top:26px">
+<div style="display:grid;grid-template-columns:780px 1fr;gap:36px">
+<div><div class="term" id="replay"></div></div>
+<div>
+<p class="prompt"><span class="cmd">open /activity /sessions</span><span class="cursor"></span></p>
+<h1 class="r" style="font-size:44px;margin:14px 0 22px"><span class="a">Demo:</span> what the dashboard saw</h1>
+<div class="r"><div class="shot"><img src="img/demo-alerts.png" alt="Dashboard alerts: 88.29.173.42 triggers web.env_file twice, then api.honey_key_used, then web.admin_login level 1 and level 2 within four seconds; 4.240.56.47 on cryptoexchange.duckdns.org triggers web.env_file and random_api_endpoint_accessed."></div>
+<p class="cap">88.29.173.42 (our script): .env → API key → admin L1 → L2 in ~4 s.<br>4.240.56.47 was a real scanner on /api/.env at the same moment.</p></div>
+<div class="r" style="margin-top:22px"><div class="shot"><img src="img/demo-sessions.png" alt="Dashboard sessions view: the 88.29.173.42 session has 12 events with api.honey_key_used, web.admin_login and web.env_file."></div>
+<p class="cap">The same hits grouped per source IP. Our run: 12 events, three alert types.</p></div>
+</div>
+</div>
+<div class="foot"><span>live run · 20 Dec</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 14 · RESULTS NUMBERS -->
+<section class="slide" data-user="team" data-path="results" data-notes="Say the filter out loud. 14,035 includes the dashboard and the UltimateSmtpSmsScanner bot, which we count separately because it alone made 2,441 requests. The internet figure is 8,169 requests from 683 IPs. No SSH and no database events in this file. Traffic jumped on 17 December when we added the new DNS names.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">./stats --summary activity.jsonl</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:28px">Five days of public traffic</h1>
+<div class="grid4 r">
+<div class="stat"><p class="n">14,035</p><p class="l">events in the export</p></div>
+<div class="stat"><p class="n">8,169</p><p class="l">public web requests</p></div>
+<div class="stat"><p class="n">683</p><p class="l">source IPs</p></div>
+<div class="stat hot"><p class="n">674</p><p class="l">alerts</p></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 470px;gap:50px;margin-top:40px;align-items:end">
+<div class="r">
+<div class="bars">
+<div class="col"><span class="v">452</span><div class="b" style="height:16.9%"></div></div>
+<div class="col"><span class="v">625</span><div class="b" style="height:23.3%"></div></div>
+<div class="col"><span class="v">657</span><div class="b" style="height:24.5%"></div></div>
+<div class="col"><span class="v">2,681</span><div class="b hi" style="height:100%"></div></div>
+<div class="col"><span class="v">2,167</span><div class="b hi" style="height:80.8%"></div></div>
+<div class="col"><span class="v">1,587</span><div class="b hi" style="height:59.2%"></div></div>
+</div>
+<div class="days"><span>14 Dec</span><span>15 Dec</span><span>16 Dec</span><span>17 Dec</span><span>18 Dec</span><span>19 Dec</span></div>
+</div>
+<div class="r"><p class="k">17 Dec</p><p style="font-family:var(--mono);font-size:34px;color:var(--bright);line-height:1.25;margin-top:10px">Traffic quadrupled after we added new DNS names</p></div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 15 · ALERTS AND PATHS -->
+<section class="slide" data-user="team" data-path="access" data-notes="Scanners hunt files. Env paths dwarf /admin. Half the alerts are the env file, the other half are unauthenticated API calls, which we chose to alert on. The two rare alerts in amber are the ones where someone used a credential: 6 API key calls and 5 admin logins. 326 exact /.env requests returned 200, which is the bait being served.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">jq -r .alert alerts.jsonl | sort | uniq -c</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:30px">What the malicious actors accessed</h1>
+<div style="display:grid;grid-template-columns:690px 1fr;gap:60px">
+<div class="r">
+<p class="k" style="margin-bottom:14px">Alerts</p>
+<div class="uniq">
+<div><span class="c">332</span>web.env_file</div>
+<div><span class="c">331</span>random_api_endpoint_accessed</div>
+<div class="hot"><span class="c">6</span>api.honey_key_used</div>
+<div class="hot"><span class="c">5</span>web.admin_login</div>
+</div>
+<p class="note" style="margin-top:22px">Took the bait: 663. <span class="amber">Used it: 11.</span></p>
+</div>
+<div class="r">
+<p class="k" style="margin-bottom:18px">Public web requests by path</p>
+<div class="hbar"><span class="lab">.env variants</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="num">2,815</span></div>
+<div class="hbar"><span class="lab">other paths</span><div class="track"><div class="fill" style="width:95.3%"></div></div><span class="num">2,682</span></div>
+<div class="hbar"><span class="lab">site pages</span><div class="track"><div class="fill" style="width:43.4%"></div></div><span class="num">1,223</span></div>
+<div class="hbar"><span class="lab">PHP probes</span><div class="track"><div class="fill" style="width:36.9%"></div></div><span class="num">1,040</span></div>
+<div class="hbar"><span class="lab">/api</span><div class="track"><div class="fill" style="width:7.6%"></div></div><span class="num">215</span></div>
+<div class="hbar"><span class="lab">/.git</span><div class="track"><div class="fill" style="width:5.3%"></div></div><span class="num">149</span></div>
+<div class="hbar"><span class="lab">/admin</span><div class="track"><div class="fill" style="width:1.2%"></div></div><span class="num">33</span></div>
+<div class="hbar"><span class="lab">WordPress</span><div class="track"><div class="fill" style="width:0.5%"></div></div><span class="num">12</span></div>
+</div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 16 · HOSTNAMES -->
+<section class="slide" data-user="team" data-path="hostnames" data-notes="We added crypto-sounding names to see if they attract more attackers. Not clearly: bitcoinsafetech got the most requests and IPs, but nordlystech was close behind, and cryptoexchange, the newest name, got the fewest. All five names point to the same site.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">jq -r .hostname activity.jsonl | sort | uniq -c</span><span class="cursor"></span></p>
+<h1 class="r">Did crypto names <span class="a">attract more attackers?</span></h1>
+<table class="t r" style="font-size:26px">
+<tr><th>Hostname</th><th style="text-align:right">Requests</th><th style="text-align:right">IPs</th><th style="width:520px"></th></tr>
+<tr><td class="m amber">bitcoinsafetech.duckdns.org</td><td class="m" style="text-align:right">1,773</td><td class="m" style="text-align:right">236</td><td><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="track"><div class="fill" style="width:100%;background:var(--amber)"></div></div></div></td></tr>
+<tr><td class="m">51-21-205-149.sslip.io</td><td class="m" style="text-align:right">1,736</td><td class="m" style="text-align:right">184</td><td><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="track"><div class="fill" style="width:97.9%"></div></div></div></td></tr>
+<tr><td class="m">13-63-238-58.sslip.io</td><td class="m" style="text-align:right">1,645</td><td class="m" style="text-align:right">165</td><td><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="track"><div class="fill" style="width:92.8%"></div></div></div></td></tr>
+<tr><td class="m">nordlystech.duckdns.org</td><td class="m" style="text-align:right">1,626</td><td class="m" style="text-align:right">227</td><td><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="track"><div class="fill" style="width:91.7%"></div></div></div></td></tr>
+<tr><td class="m amber">cryptoexchange.duckdns.org</td><td class="m" style="text-align:right">1,046</td><td class="m" style="text-align:right">156</td><td><div class="hbar" style="grid-template-columns:1fr;margin:0"><div class="track"><div class="fill" style="width:59%;background:var(--amber)"></div></div></div></td></tr>
+</table>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 18 · LIMITATIONS -->
+<section class="slide" data-user="team" data-path="limitations" data-notes="We measured the open web for five days. We did not measure whether a patient human would walk level 5. The honeypot only detects; someone still has to act on it.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">cat limitations.txt</span><span class="cursor"></span></p>
+<h1 class="r">Limitations</h1>
+<div class="grid2" style="gap:24px">
+<div class="box r"><p class="k a">Only data</p><p style="margin-top:10px">It detects, it doesn’t prevent. A security team still has to turn the alerts into fixes.</p></div>
+<div class="box r"><p class="k a">It can be spotted</p><p style="margin-top:10px">A careful attacker may recognise a honeypot and walk away.</p></div>
+<div class="box r"><p class="k a">A shallow website</p><p style="margin-top:10px">There is little behind the front page, which makes the honeypot easier to spot.</p></div>
+<div class="box r"><p class="k a">Throwaway domains</p><p style="margin-top:10px">DuckDNS and sslip.io names, not a real company domain, which would draw different traffic.</p></div>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 20 · MITIGATIONS -->
+<section class="slide" data-user="team" data-path="protections" data-notes="Four protections. One: block the two scanners that name themselves. We do not block Go-http-client, because that is just a programming library that normal apps use too. Two: do not put a .env file on the server at all; list it in .gitignore and .dockerignore and give the app its secrets as environment variables. Three, the one we recommend: ban an IP the moment it touches a honeytoken. fail2ban watches a log file and adds a firewall rule; maxretry 1 means one hit is enough. Four: keep the honeytokens. Only 11 of 674 alerts were real use, and each one was certain. The screenshot shows UltimateSmtpSmsScanner taking the env file on every hostname. We left the first three off so the honeypot kept collecting.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<p class="prompt"><span class="cmd">cat mitigations.conf</span><span class="cursor"></span></p>
+<h1 class="r" style="margin-bottom:22px">Four protections the log points to</h1>
+<div class="mit4" style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px">
+<div class="box mit r"><p class="k">01 · Block scanner user agents</p><p class="big">25%</p>
+<p class="txt">of public requests: 2,625 from UltimateSmtpSmsScanner and l9scan.</p>
+<p class="where">In web/nginx.conf, inside server { }:</p>
+<div class="code">if ($http_user_agent ~*
+    "(UltimateSmtp|l9scan)")
+  { return 403; }</div></div>
+<div class="box mit r"><p class="k">02 · No .env files on the server</p><p class="big">36%</p>
+<p class="txt">of public requests went looking for .env, .git and other hidden files.</p>
+<p class="why">Give the app its secrets as environment variables, so there is no file to find.</p>
+<p class="where">In .gitignore and .dockerignore:</p>
+<div class="code">.env
+.env.*
+.git</div></div>
+<div class="box hot mit rec r"><p class="k a">03 · Ban on the first honeytoken hit</p><p class="big">205 IPs</p>
+<p class="txt">touched bait. Banning them at once would have blocked 6,980 of their later requests.</p>
+<p class="why"><span class="amber" style="font-weight:600">Recommended.</span> No real user touches bait, so no real user gets banned.</p>
+<p class="where">fail2ban bans IPs it finds in a log. In /etc/fail2ban/jail.local:</p>
+<div class="code">[honeytoken]
+logpath  = alerts.jsonl
+maxretry = 1   <span class="c"># 1 hit = ban</span></div></div>
+<div class="box mit r"><p class="k">04 · Keep honeytokens</p><p class="big">11</p>
+<p class="txt">of 674 alerts were real credential use, and each one was certain.</p>
+<p class="why">Keep planting them. Nobody has a reason to use one, so every use is a real incident.</p></div>
+</div>
+<div class="r" style="display:grid;grid-template-columns:860px 1fr;gap:30px;align-items:center;margin-top:16px"><div class="shot"><img src="img/scanner-alerts.png" alt="Dashboard alerts: UltimateSmtpSmsScanner/1.0 triggers web.env_file from several IPs on nordlystech, cryptoexchange, bitcoinsafetech and sslip.io hostnames between 15 and 19 December."></div><p class="cap" style="margin:0">UltimateSmtpSmsScanner taking the bait .env on every hostname, 15–19 Dec. Protection 01 would block it.</p></div>
+<div class="foot"><span>We left 01–03 off so the honeypot kept collecting. The numbers overlap.</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+<!-- 21 · CLOSE -->
+<section class="slide" data-user="team" data-path="~" data-notes="Thank the audience and open for questions. If they ask what surprised us: scanners want files, almost nobody logs in, and a second hostname is a second experiment whether you meant it or not.">
+<div class="win"><div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="title"></span></div>
+<div class="body">
+<div class="cover-main" style="top:230px">
+<p class="prompt"><span class="cmd">exit</span><span class="cursor"></span></p>
+<h1 class="r">Thank you for the<br>presentation.</h1>
+<p class="meta r" style="font-size:52px;color:var(--green);margin-top:20px">Questions?</p>
+</div>
+<div class="foot"><span>nordlys-honeylab</span><span class="pg"></span></div>
+</div></div>
+</section>
+
+</div>
+<div id="notes"><div class="h">SPEAKER NOTES · press N to hide</div><div id="notes-text"></div></div>
+<div id="help">← → or space · N notes · F fullscreen</div>
+
+<script>
+(function () {
+  const stage = document.getElementById('stage');
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const notes = document.getElementById('notes');
+  const notesText = document.getElementById('notes-text');
+  const progress = document.getElementById('progress');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = 0, typer = null, replayTimer = null;
+
+  // window titles and page numbers
+  slides.forEach((s, i) => {
+    if (s.dataset.path !== '~') s.dataset.path = `~/${String(i + 1).padStart(2, '0')}-${s.dataset.path}`;
+    const t = s.querySelector('.bar .title');
+    if (t) t.textContent = `${s.dataset.user}@nordlys: ${s.dataset.path}`;
+    const pg = s.querySelector('.pg');
+    if (pg) pg.textContent = `${String(i + 1).padStart(2, '0')} / ${total}`;
+    const pr = s.querySelector('.prompt');
+    if (pr) {
+      const cmd = pr.querySelector('.cmd');
+      cmd.dataset.text = cmd.textContent;
+      pr.insertAdjacentHTML('afterbegin', `<span class="u">${s.dataset.user}@nordlys</span>:<span class="p">${s.dataset.path}</span>$ `);
+    }
+    s.querySelectorAll('.r').forEach((el, k) => { el.style.transitionDelay = (k * 0.09) + 's'; });
+  });
+
+  function fit() {
+    const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transformOrigin = 'center center';
+    stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  }
+  window.addEventListener('resize', fit); fit();
+
+  function typeCommand(s, done) {
+    const cmd = s.querySelector('.prompt .cmd');
+    if (!cmd) { done(); return; }
+    const full = cmd.dataset.text;
+    if (reduce) { cmd.textContent = full; done(); return; }
+    cmd.textContent = '';
+    let i = 0;
+    clearInterval(typer);
+    typer = setInterval(() => {
+      i += 1;
+      cmd.textContent = full.slice(0, i);
+      if (i >= full.length) { clearInterval(typer); setTimeout(done, 180); }
+    }, Math.max(14, Math.min(38, 900 / full.length)));
+  }
+
+  function show(n) {
+    n = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((x) => x.classList.remove('active', 'typed'));
+    clearInterval(typer); clearTimeout(replayTimer);
+    cur = n;
+    const s = slides[cur];
+    s.classList.remove('typed');
+    s.classList.add('active');
+    void s.offsetWidth;
+    typeCommand(s, () => {
+      s.classList.add('typed');
+      if (s.querySelector('#replay')) startReplay();
+    });
+    notesText.textContent = s.dataset.notes || '';
+    progress.style.width = ((cur + 1) / total * 100) + '%';
+    history.replaceState(null, '', '#' + (cur + 1));
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(total - 1);
+    else if (e.key === 'n' || e.key === 'N') notes.classList.toggle('on');
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+  });
+  stage.addEventListener('click', (e) => {
+    const r = stage.getBoundingClientRect();
+    if (e.clientX > r.left + r.width / 2) show(cur + 1); else show(cur - 1);
+  });
+  let tx = null;
+  document.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+  setTimeout(() => { document.getElementById('help').style.opacity = 0; }, 6000);
+
+  // cover: real (masked) log lines scrolling behind the title
+  const LOG = ["12-14 20:01:30  45.88.186.x      GET /backup.tar.gz 404","12-14 21:16:08  34.12.243.x      GET /assets/visit.js 200","12-15 15:30:38  34.131.75.x      GET /.env.staging 404","12-15 15:31:08  34.131.75.x      GET /next/.env 404","12-16 05:52:22  34.14.142.x      GET /src/.env 404","12-16 05:52:36  34.14.142.x      ALERT random_api_endpoint_accessed","12-16 16:14:51  174.138.28.x     GET //wordpress/ 404","12-16 17:31:19  34.14.142.x      GET /.env~ 404","12-17 04:44:10  45.88.138.x      GET /pip.conf 404","12-17 04:45:22  45.88.138.x      ALERT random_api_endpoint_accessed","12-17 05:07:49  132.145.68.x     GET /wp-config.php.old 404","12-17 05:34:26  45.88.186.x      GET /mail/.env 404","12-17 06:03:27  100.28.131.x     GET / 200","12-17 06:37:34  45.88.138.x      GET /admin 200","12-17 09:29:20  4.242.29.x       GET /.env 200","12-17 17:50:45  64.49.8.x        GET /.env.staging 404","12-17 17:50:45  64.49.8.x        GET /.env.production.local 404","12-17 20:30:53  68.154.116.x     ALERT web.env_file","12-18 02:43:54  216.73.163.x     GET /api/config.js 401","12-18 10:46:26  45.88.186.x      GET /src/config/aws.js 404","12-18 14:10:47  185.198.243.x    GET /.env.dev 404","12-18 14:10:50  185.198.243.x    GET /configuration.php.old 404","12-18 14:10:51  45.89.242.x      GET /package-lock.json 404","12-18 14:28:00  45.89.242.x      GET /.env.development 404","12-18 19:06:50  34.19.188.x      GET /react/.env 404","12-19 03:09:13  34.155.71.x      GET /.env.bak 404","12-19 03:09:31  34.155.71.x      GET /test.php 404","12-19 03:33:49  34.165.83.x      GET /portal/.env 404","12-19 08:28:25  194.5.53.x       GET /aws_credentials.txt 404","12-19 08:35:22  194.5.53.x       GET /wp-config.backup 404","12-19 10:36:02  194.5.53.x       ALERT web.env_file","12-19 10:36:29  194.5.53.x       GET /static/keys.txt 404"];
+  const rain = document.getElementById('lograin');
+  let li = 0;
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function rainLine() {
+    const line = LOG[li % LOG.length]; li++;
+    const div = document.createElement('div');
+    div.innerHTML = line.includes('ALERT') ? `<span class="al">${esc(line)}</span>` : esc(line);
+    rain.appendChild(div);
+    while (rain.children.length > 38) rain.removeChild(rain.firstChild);
+  }
+  for (let i = 0; i < 38; i++) rainLine();
+  if (!reduce) setInterval(rainLine, 650);
+
+  // demo slide: replay of live_demo_attack.sh output (secrets masked)
+  const REPLAY = [
+    ['h', '== PHASE 1 · RECON ======================================'],
+    ['', '## nmap: which ports are open on the public host?'],
+    ['dim', '  (nmap not available or blocked · skipping)'],
+    ['', '## Fetch the landing page and look for a leaked dotfile'],
+    ['', '  GET /            -> HTTP 200'],
+    ['', '  GET /.env        -> HTTP 200'],
+    ['', ''],
+    ['h', '== PHASE 2 · LOOT ======================================='],
+    ['', '## Download the exposed /.env'],
+    ['dim', 'APP_ENV=production'],
+    ['dim', 'APP_URL=https://51-21-205-149.sslip.io'],
+    ['dim', 'ADMIN_PASSWORD=m4DW••••••••••••'],
+    ['dim', 'NORDLYS_API_KEY=nl_live_4fK9••••••••••••••••'],
+    ['dim', 'DEPLOY_SSH_USER=deploy'],
+    ['dim', 'DEPLOY_SSH_PASS=Nordlys#••••••••'],
+    ['', '## Credentials recovered from /.env'],
+    ['', '  API key    : nl_live_4fK9••••••••'],
+    ['', '  SSH login  : deploy / ••••••••  @ 51.21.205.149'],
+    ['', '  admin pass : m4DW••••••••'],
+    ['', ''],
+    ['h', '== PHASE 3 · USE THE CREDENTIALS ========================'],
+    ['al', '## 1) Stolen API key      -> api.honey_key_used'],
+    ['dim', '{"error":"insufficient_scope"}'],
+    ['al', '## 2) Admin password      -> web.admin_login'],
+    ['', '  admin:admin -> Signed in as admin'],
+    ['', '  looted pw   -> Signed in as admin'],
+    ['al', '## 3) Deploy login on SSH -> ssh.honey_credentials_used'],
+    ['er', 'ssh: connect to host 51.21.205.149 port 22: Connection refused'],
+    ['', ''],
+    ['h', '$ _']
+  ];
+  function startReplay() {
+    const box = document.getElementById('replay');
+    box.innerHTML = '';
+    let i = 0;
+    const step = () => {
+      if (i >= REPLAY.length) return;
+      const [cls, text] = REPLAY[i++];
+      const div = document.createElement('div');
+      if (cls) div.className = cls;
+      div.textContent = text || ' ';
+      box.appendChild(div);
+      replayTimer = setTimeout(step, reduce ? 0 : (text.startsWith('==') ? 380 : 140));
+    };
+    step();
+  }
+
+  const fromHash = () => {
+    const n = parseInt((location.hash || '#1').slice(1), 10);
+    return isNaN(n) ? 0 : n - 1;
+  };
+  window.addEventListener('hashchange', () => { if (fromHash() !== cur) show(fromHash()); });
+  show(fromHash());
+})();
+</script>
+</body>
+</html>
