@@ -13,7 +13,7 @@ Lab work from my Master in Cyber Security at Universitat Politècnica de Catalun
 | [LD_PRELOAD rootkits](malware/rootkits) | Hiding a process from `ps` and faking file contents in userland | C, C++ |
 | [Infostealer (app-bound key)](malware/infostealer-v20-app-bound-key) | Bypasses v10 DPAPI and v20 app-bound encryption to fetch usernames, passwords, cookies, history and autofill data from Chromium browsers | Python |
 | [SecureBank](application-security/securebank) | Django banking app built secure-by-design (MFA, brute-force lockout, CSP, HMAC hash-chained audit log), then attacked and fixed with ZAP, Bandit and manual tests | Python, Django, nginx, OWASP ZAP |
-| [Nordlys honeytoken lab](network-monitoring/nordlys-honeytoken-lab) | Group project: honeytokens planted across a fake company's web app, database and SSH jump host, with a collector that raises alerts on use and a dashboard, tested with our own attacker container | Docker, Python, PostgreSQL, Cowrie, Caddy |
+| [Nordlys honeytoken lab](network-monitoring/nordlys-honeytoken-lab) | Honeytokens planted across a fake company's web app, database and SSH jump host, with a collector that raises alerts on use and a dashboard, tested with a dedicated attacker container | Docker, Python, PostgreSQL, Cowrie, Caddy |
 | [Packet sniffer](network-monitoring/http-https-sniffer) | Sniffer for HTTP/HTTPS traffic using libpcap | C++, libpcap |
 | [NetFlow lab](network-monitoring/netflow-lab) | NetFlow exporter + collector setup, traffic stats and sampling | softflowd, nfdump |
 
