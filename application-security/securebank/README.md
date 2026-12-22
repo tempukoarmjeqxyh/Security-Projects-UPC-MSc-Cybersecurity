@@ -56,8 +56,8 @@ After remediation the ZAP scans showed **no High or Medium alerts**. The full ZA
 Requires Python 3.12+.
 
 ```bash
-git clone https://github.com/tempukoarmjeqxyh/security-projects.git
-cd security-projects/application-security/securebank
+git clone https://github.com/tempukoarmjeqxyh/Security-Projects-UPC-MSc-Cybersecurity.git
+cd Security-Projects-UPC-MSc-Cybersecurity/application-security/securebank
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
